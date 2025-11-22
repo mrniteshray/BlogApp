@@ -12,7 +12,8 @@ import xcom.niteshray.blogapp.domain.model.BlogPost
 data class BlogListState(
     val posts: List<BlogPost> = emptyList(),
     val isLoading: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    val isOffline: Boolean = false
 )
 
 
@@ -28,13 +29,21 @@ class BlogListViewModel(
 
     fun loadPosts() {
         viewModelScope.launch {
-            state = state.copy(isLoading = true, error = null)
-            getBlogPostsUseCase().fold(
+            state = state.copy(isLoading = true, error = null, isOffline = false)
+            getBlogPostsUseCase(page = 1, perPage = 50).fold(
                 onSuccess = { posts ->
-                    state = state.copy(posts = posts, isLoading = false)
+                    state = state.copy(posts = posts, isLoading = false, isOffline = false)
                 },
                 onFailure = { error ->
-                    state = state.copy(error = error.message, isLoading = false)
+                    val isNetworkError = error.message?.contains("UnknownHost", ignoreCase = true) == true ||
+                                       error.message?.contains("timeout", ignoreCase = true) == true ||
+                                       error.message?.contains("Connection", ignoreCase = true) == true
+                    
+                    state = state.copy(
+                        error = error.message,
+                        isLoading = false,
+                        isOffline = isNetworkError
+                    )
                 }
             )
         }

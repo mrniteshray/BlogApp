@@ -6,4 +6,7 @@ import kotlinx.serialization.Serializable
 sealed class Route {
     @Serializable
     data object BlogList : Route()
+    
+    @Serializable
+    data class BlogDetail(val url: String) : Route()
 }
